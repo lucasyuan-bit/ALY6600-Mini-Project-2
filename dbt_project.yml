@@ -10,7 +10,7 @@ test-paths: ['tests']
 clean-targets: ['target', 'dbt_packages']
 
 vars:
-  raw_dataset: 'mp2_raw'
+  raw_dataset: 'mp2'
 
 models:
   clouddesk_mp2:
