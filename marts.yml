@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: dim_account
+    description: "Account dimension for CloudDesk reporting."
+    columns:
+      - name: account_id
+        data_tests:
+          - not_null
+          - unique
+
+  - name: dim_date
+    description: "Date dimension covering ticket open and close dates."
+    columns:
+      - name: date_key
+        data_tests:
+          - not_null
+          - unique
+
+  - name: fct_tickets
+    description: "Fact table at one row per support ticket."
+    columns:
+      - name: ticket_id
+        data_tests:
+          - not_null
+          - unique
+      - name: account_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_account')
+                field: account_id
+      - name: opened_date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key

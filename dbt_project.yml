@@ -1,0 +1,22 @@
+name: 'clouddesk_mp2'
+version: '1.0.0'
+config-version: 2
+
+profile: 'clouddesk_mp2'
+
+model-paths: ['models']
+snapshot-paths: ['snapshots']
+test-paths: ['tests']
+clean-targets: ['target', 'dbt_packages']
+
+vars:
+  raw_dataset: 'mp2_raw'
+
+models:
+  clouddesk_mp2:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

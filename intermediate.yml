@@ -1,0 +1,5 @@
+version: 2
+
+models:
+  - name: int_ticket_enriched
+    description: "Joins cleaned support tickets to account attributes and calculates ticket resolution time."

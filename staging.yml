@@ -1,0 +1,88 @@
+version: 2
+
+models:
+  - name: stg_accounts
+    description: "Clean account records used as the parent entity for downstream joins."
+    columns:
+      - name: account_id
+        description: "Natural key for an account."
+        data_tests:
+          # Why it matters: every account must have an identifier. A NULL account_id would prevent
+          # subscriptions, users, and tickets from joining to the correct account downstream.
+          - not_null
+          # Why it matters: one account_id should represent one account. Duplicates would multiply
+          # rows during joins and could inflate ticket or subscription metrics in the marts.
+          - unique
+
+  - name: stg_subscriptions
+    description: "Clean subscription records with normalized status values."
+    columns:
+      - name: subscription_id
+        data_tests:
+          - not_null
+          - unique
+      - name: account_id
+        data_tests:
+          # Why it matters: every subscription should belong to a valid account. If this fails,
+          # subscription metrics could become orphaned from the account dimension.
+          - relationships:
+              arguments:
+                to: ref('stg_accounts')
+                field: account_id
+      - name: status
+        data_tests:
+          # Why it matters: the raw data contains inconsistent capitalization such as active/Active.
+          # Standardizing and testing the allowed values prevents the same status from splitting
+          # into multiple BI categories.
+          - accepted_values:
+              arguments:
+                values: ['active', 'churned']
+
+  - name: stg_users
+    description: "Clean user records with normalized email and role values."
+    columns:
+      - name: user_id
+        data_tests:
+          - not_null
+          - unique
+      - name: email
+        data_tests:
+          # Why it matters: email is used as a business-facing user identifier. Duplicate emails
+          # can cause double counting or ambiguous user matching in downstream analysis.
+          - unique
+      - name: account_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_accounts')
+                field: account_id
+
+  - name: stg_tickets
+    description: "Clean support-ticket records used to build the ticket fact table."
+    columns:
+      - name: ticket_id
+        data_tests:
+          # Why it matters: the fact table grain is one row per ticket. A NULL or duplicate ticket_id
+          # would violate that grain and make ticket counts unreliable.
+          - not_null
+          - unique
+      - name: account_id
+        data_tests:
+          # Why it matters: every ticket should map to a valid account. An orphan ticket would not
+          # join correctly to dim_account and would disappear from account-level reporting.
+          - relationships:
+              arguments:
+                to: ref('stg_accounts')
+                field: account_id
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['open', 'closed', 'resolved']
+      - name: priority
+        data_tests:
+          # Why it matters: High/high and URGENT are normalized in staging. If unexpected values
+          # appear later, priority reporting could split or omit support-ticket groups.
+          - accepted_values:
+              arguments:
+                values: ['low', 'medium', 'high', 'urgent']
